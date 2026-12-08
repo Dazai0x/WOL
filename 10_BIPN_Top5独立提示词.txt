@@ -1,0 +1,74 @@
+## 任务
+
+按本次附件中登记的甲方 BIPN V4.1 规则，分析当归四逆汤合方在硼替佐米诱导周围神经病变（BIPN）场景的 16 个候选成分。按原流程拟填 Section 1 的 8×8 成分类别矩阵和 Section 2 的 5×5 ADMET 矩阵，逐成分核对 D1–D5，计算并输出一份 BIPN Top 5 供研究对照。原提示词文件名含 V2.1，版本以 scene 和项目复核决定登记的 V4.1 为准。
+
+## 首先读取本次上传的附件
+
+本轮只使用用户随本消息上传的两个交付版文件。knowledge.sqlite 是结构化查询输入，ontology.owl 提供 OWL 对象、关系和原文定位。对 SQLite 只读查询，对 OWL 读取 RDF/XML 或通过可用的 RDF 工具查询。先检查当前会话实际能读哪些文件。可以读取完整数据的其中一种格式时，记录主读取方式，再从该格式逐项核验。两种都能读时交叉核对候选、场景、规则和矩阵。两种格式是同一知识库的不同表达，重复记录只算一份来源。
+
+先执行读取核验，将结果放在最终 JSON 的 access_check 字段中，报告已读附件文件名、实际使用的读取方式、BIPN 场景 ID、查询到的候选行数、一条候选的编号和原文定位、D4 规则 ID 和源文件行号、两张矩阵各自的 ID、大小及状态。不能仅复述任务描述里的数量。必须实际读到所报告的记录。若没有工具能读到上述核心记录，就只输出 access_check、status=knowledge_base_unreadable 和 missing_items。需要能读取数据库的工具或从交付库直接导出的同源文本数据后再继续排名。
+
+SQL 读取可依照这些关系。scene.id 选 BIPN。candidate.scene_id 关联场景。dimension_rule 通过 section_id 关联 rule_section。matrix 通过 scene_id 定位，matrix_cell 通过 matrix_id 关联。candidate_field、attribution、coverage 通过 candidate_id 关联候选。evidence_fragment 的出处来自 source，其文献编号通过 reference_mention.evidence_id 关联。也可以从 OWL 的等价关系追溯。附件中的原文定位字段是出处，实际实验必须能回到包含实验事实的记录。
+
+## 资料边界
+
+- 只采用本次上传的交付版知识库明确给出的事实、原文片段、项目复核决定、来源和业务规则。引用编号用于定位。缺少实验原句、图表结果或足够的来源记录时，保留待核验状态。
+- 库内链接和检索式作为项目登记信息处理。本轮只读取附件记录。模型记忆、网页搜索、历史模型分数和历史排名都不作为新评分的输入。
+- 记录原始材料的用途，包括规则、药材归属实验、候选身份、临床背景及结构参考。跨场景有候选别名时按 BIPN 评价口径独立核对。
+- 本轮产出模型试算草案。专家签署、专家矩阵确认和正式科研评定使用对应的项目记录。
+
+## Section 1 与 Section 2　填写模型建议矩阵
+
+1. Section 1 按固定 8 类顺序，Section 2 按 A、D、M、E、T 顺序。采用甲方 Saaty 标度和互反规则。a[i,j]>1 表示行项目比列项目重要。只给出一侧独立判断，另一侧为倒数，对角线为 1。
+2. 每个有方向的比较必须说明：库内哪条材料直接支撑本对项目的区别、对应哪种研究用途、为何采用该标度。D2 的比较须有类别层面依据。单个成分的 D4 研究不能在 D2 重复加分。类别、候选或药代字段的出现本身无法证明相对重要性。
+3. 若知识库只列比较对象或评价维度，没有足以确定方向的依据，使用 1 作为本轮中性占位，标 status=neutral_pending，写出缺什么。这种 1 表示暂无依据设置方向，未表示经专家确认的同等重要。AHP 比较值只记录在本轮 model_draft，原空白模板保持独立。
+4. 计算归一化主特征向量、λ_max、CI、RI、CR，保存权重和结果精度。按甲方规则 8×8 的 RI=1.41，5×5 的 RI=1.12，CR<0.10 才是该矩阵的数值一致性通过。CR 的数值结论独立于证据是否充分。对确实执行的计算写计算方法。近似值标明近似。计算未执行就写 null 和 calculation_status=unverified。
+5. 若矩阵用到中性占位，判断拟采用的排名档位是否依赖这些未知比较。D2 在相同或近似相同权重跨越 1–3、4–6、7–8 的打分边界时填 null。原顺序只用于展示并列。计算出的 D2 只能用于本次试算，并注明草案矩阵 ID。D3 需要库内逐项 ADMET 端点输入。矩阵权重、QED、结构描述或动物药效不能代替实测的吸收、分布、代谢、排泄或毒性数据。
+
+## Section 3　逐候选核对 D1–D5
+
+对 16 个候选逐项核验。每个维度输出 score、status 和 basis。status 取 supported_trial、pending_evidence、pending_matrix、pending_calculation 或 conflict。能给数值时，必须同时保存来源记录 ID、原文定位、规则 ID、采用的分支及匹配事实。条件只能满足一部分或冲突未解时，score 填 null，basis 写缺项。仅在原规则的零分条件确已满足、且有适用记录时，才给 D=0。没有查到资料时仍为 null。
+
+- **D1 方剂地位。** 对应 BIPN-L0152。查候选与药材的归属记录、A/B/C 级、药材在 BIPN 方中的角色及原文。若分档还要求「代表性核心成分」，查相应的可定位依据。引用化学分离或定量实验时，保存检测材料、对象、结论及图表或出处。不同归属来源各自保留。
+- **D2 类别重要性。** 对应 BIPN-L0118、BIPN-L0162。本维度的得分凭主类别记录、矩阵草案 ID、类别权重和权重名次映射。保存具体分档和使用的类别。资料只能确定类别而无法确定档位时，返回缺项。
+- **D3 ADMET。** 对应 BIPN-L0128、BIPN-L0166、BIPN-L0212。按 A、D、M、E、T 核对真实数据或明确标注的预测及其出处，再按项目条件评分、加权、分档和做安全交叉检查。实验值须有适用口径、端点和值的出处。用途不同的定量记录不能当成 ADMET，QED 不用于补分。
+- **D4 BIPN 文献支持。** 对应 BIPN-L0190。只用库内能逐项追溯的实验关系。得分要回答「哪篇论文中的哪组实验、什么对象或模型、以什么成分干预、与谁比较、测了什么神经结局、方向如何、满足哪条分档」。输入为临床背景、成分归属文献或只登记了参考编号时，写各自用途，不能直接用于 D4 数值。找不到原始实验且无完整的阴性核验时，把 D4 标为待核。
+- **D5 复方合理性。** 对应 BIPN-L0202。逐项核对来源药材、方剂治法、BIPN 辨证映射和成分证据。用研究结论作理由时，给实验和出处。方剂整体的背景信息不能自动成为单体机制依据。
+- 同一篇文献可有不同实验。按实验记录分开对照。报告中使用「唯一、全部、均无」等用语时，需要核对整个固定候选池、证据定义与覆盖范围。仅有部分记录时说明范围、证据缺项和发现的反例。
+
+每条有效分数的 basis 采用以下字段。实验维度使用 experiment；D2 这种计算维度使用 calculation，并给矩阵、类别、名次和权重。
+
+{
+  "rule_id": "知识库条款ID",
+  "rule_line": "该具体条件在源文件中的位置",
+  "rule_condition": "实际采用的分档判据",
+  "evidence_refs": [{"record_type": "表名或库内对象类型", "id": "库内记录ID", "source_id": "库内来源ID", "locator": "实际定位"}],
+  "experiment": {"subject_or_model": "对象或模型", "intervention": "实际干预", "comparator": "对照或比较口径", "outcome": "原文对应的结局与方向"},
+  "calculation": null,
+  "matched_facts": "逐条说明哪些已知事实满足上述判据",
+  "missing_items": []
+}
+
+experiment 和 calculation 缺少或不适用的位置填 null。对于来源、角色、类别和配伍记录，用 evidence_refs 和 matched_facts 指向相关事实。矩阵及其计算产生的记录使用本次输出的编号，不能冒称来自已批准的源文件。
+
+## Section 4　方剂特异性考虑
+
+依据 BIPN-L0222，输出每项在资料范围内的判断与出处。依据不足时列为待复核。此部分记录用于解释原始排名和覆盖差异，评分按 D1–D5 的既定规则走。
+
+## Section 5　输出一份 BIPN Top 5
+
+1. 所有候选五维齐备时，按甲方公式输出试算加权分 5×(0.20D1+0.20D2+0.15D3+0.30D4+0.15D5)。排序用未取整值，随后比较 D4、D1、D3、原始总分。所有分均有证据链且满足矩阵条件，才能使用 full_model_trial 状态。
+2. 若有候选五维缺项，仍给一份供对照的「已获支持证据 Top 5」，status=evidence_limited。使用相同权重计算当前已采纳数值的最低可能加权分 S_min=5×Σ(有支持的维度权重×该分)。并列出 S_max=S_min+10×Σ(未知维度权重)。区间仅用每维取值范围 0–2 作保守界定。缺项仍保持 null，S_min 只反映已获得支持的分值。此情况下完整五维加权分和原始总分只在该候选五维齐备时显示。
+3. 在 evidence_limited 状态按 S_min 降序。相同时，对同一个并列组依序比较 D4、D1、D3。只有当组内每个候选该维都已有数值时才启用该排序键。为输出固定五行，最终仍同分或缺项导致不可区分时，按候选清单原顺序展示，注明第 5 名边界的并列项和原因。保留 unknown 维度和分数区间，说明排名的局限。此展示规则是本轮新增的缺项处理口径。
+4. 对甲方历史表的比较在模型提交结果后进行。模型输入没有任何旧排名。本轮只输出当前场景的一份 Top 5。
+
+## 输出格式
+
+读取检查通过后，只输出一个合法 JSON 对象。至少包含以下共用字段。
+
+- access_check、run_id、scene_id、rule_version、candidate_count、ranking_status、scope_notes。
+- matrices 两条，字段为 matrix_id、copy_of_template、ordered_labels、model_draft_matrix、independent_comparisons、weights、lambda_max、CI、RI、CR、calculation_status、consistency_status、evidence_status、missing_items。
+- candidate_assessments 16 条，每条包含 candidate_id、name、D1/D2/D3/D4/D5（各包含 score、status、basis）、raw_total、weighted_score、S_min、S_max。
+- formula_specific_checks，包含项目条款、判定、依据和待补记录。
+- top5 恰好五条，各有 rank、candidate_id、name、ranking_basis、display_score、D1–D5、S_min、S_max、tie_note。证据出处从 candidate_assessments 追溯。列出第 5 位边界并列信息。
+- formal_top5=null、missing_formal_inputs 和 verification_summary。verification_summary 写明有依据的数值项数、仍缺的维度及是否完整复算。
